@@ -1,0 +1,281 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'vaibhavchourasiya1999@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidHttpUrlOrEmpty(val) {
+      return val is string && val.size() <= 500 && (
+        val == '' ||
+        val.matches('^https://.*') ||
+        val.matches('^/src/assets/images/.*')
+      );
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list &&
+        listVal.size() <= maxItems &&
+        (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 240));
+    }
+
+    // Validation Blueprint: SiteSettings
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'availabilityStatus',
+          'availabilityState',
+          'resumeDriveUrl',
+          'resumeFileId',
+          'resumeDownloadUrl',
+          'resumePreviewUrl',
+          'resumeVersion',
+          'resumeDownloadsCount'
+        ]) &&
+        data.keys().hasOnly([
+          'availabilityStatus',
+          'availabilityState',
+          'resumeDriveUrl',
+          'resumeFileId',
+          'resumeDownloadUrl',
+          'resumePreviewUrl',
+          'resumeVersion',
+          'resumeDownloadsCount',
+          'updatedAt'
+        ]) &&
+        data.availabilityStatus is string &&
+        data.availabilityStatus.size() >= 1 &&
+        data.availabilityStatus.size() <= 120 &&
+        data.availabilityState in ['available', 'selective', 'unavailable'] &&
+        isValidHttpUrlOrEmpty(data.resumeDriveUrl) &&
+        data.resumeFileId is string &&
+        data.resumeFileId.size() <= 128 &&
+        data.resumeFileId.matches('^[a-zA-Z0-9_\\-]*$') &&
+        isValidHttpUrlOrEmpty(data.resumeDownloadUrl) &&
+        isValidHttpUrlOrEmpty(data.resumePreviewUrl) &&
+        data.resumeVersion is string &&
+        data.resumeVersion.size() >= 1 &&
+        data.resumeVersion.size() <= 40 &&
+        data.resumeDownloadsCount is int &&
+        data.resumeDownloadsCount >= 0 &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // Validation Blueprint: Project
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'title',
+          'slug',
+          'category',
+          'tagline',
+          'summary',
+          'role',
+          'timeline',
+          'techStack',
+          'highlights',
+          'architectureNotes',
+          'impactMetrics',
+          'imageUrl',
+          'displayOrder',
+          'featured',
+          'isPublished',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'slug',
+          'category',
+          'tagline',
+          'summary',
+          'role',
+          'timeline',
+          'techStack',
+          'highlights',
+          'architectureNotes',
+          'impactMetrics',
+          'imageUrl',
+          'liveUrl',
+          'repoUrl',
+          'displayOrder',
+          'featured',
+          'isPublished',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 240 &&
+        data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1200 &&
+        data.role is string && data.role.size() >= 1 && data.role.size() <= 100 &&
+        data.timeline is string && data.timeline.size() >= 1 && data.timeline.size() <= 60 &&
+        isValidStringList(data.techStack, 20) &&
+        isValidStringList(data.highlights, 15) &&
+        data.architectureNotes is string && data.architectureNotes.size() <= 2000 &&
+        isValidStringList(data.impactMetrics, 8) &&
+        isValidHttpUrlOrEmpty(data.imageUrl) &&
+        (!('liveUrl' in data) || isValidHttpUrlOrEmpty(data.liveUrl)) &&
+        (!('repoUrl' in data) || isValidHttpUrlOrEmpty(data.repoUrl)) &&
+        data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 1000 &&
+        data.featured is bool &&
+        data.isPublished is bool &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // Validation Blueprint: ContactMessage
+    function isValidContactMessage(data) {
+      return data.keys().hasAll([
+          'senderName',
+          'senderEmail',
+          'inquiryType',
+          'message',
+          'status',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'senderName',
+          'senderEmail',
+          'inquiryType',
+          'message',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 100 &&
+        data.senderEmail is string && data.senderEmail.size() >= 5 && data.senderEmail.size() <= 160 &&
+        data.senderEmail.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+        data.inquiryType in ['Full-Time Role', 'Freelance / Consulting', 'Technical Collaboration', 'General Inquiry'] &&
+        data.message is string && data.message.size() >= 10 && data.message.size() <= 2000 &&
+        data.status in ['New', 'Contacted', 'Closed'] &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // Collection: site_settings
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'general';
+      allow list: if false;
+      allow create: if isValidId(settingId) &&
+        settingId == 'general' &&
+        isValidSiteSettings(incoming()) &&
+        (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) &&
+        isAdmin();
+      allow update: if isValidId(settingId) &&
+        settingId == 'general' &&
+        isValidSiteSettings(incoming()) && (
+          // Action 1: Admin updates portfolio configuration
+          (isAdmin() &&
+            (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'availabilityStatus',
+              'availabilityState',
+              'resumeDriveUrl',
+              'resumeFileId',
+              'resumeDownloadUrl',
+              'resumePreviewUrl',
+              'resumeVersion',
+              'resumeDownloadsCount',
+              'updatedAt'
+            ])) ||
+          // Action 2: Public visitor atomically increments resume download counter by exactly 1
+          (incoming().diff(existing()).affectedKeys().hasOnly(['resumeDownloadsCount']) &&
+            incoming().resumeDownloadsCount == existing().resumeDownloadsCount + 1)
+        );
+      allow delete: if false;
+    }
+
+    // Collection: projects
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create: if isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().createdAt == request.time &&
+        (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) &&
+        isAdmin();
+      allow update: if isValidId(projectId) &&
+        isValidProject(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'slug',
+          'category',
+          'tagline',
+          'summary',
+          'role',
+          'timeline',
+          'techStack',
+          'highlights',
+          'architectureNotes',
+          'impactMetrics',
+          'imageUrl',
+          'liveUrl',
+          'repoUrl',
+          'displayOrder',
+          'featured',
+          'isPublished',
+          'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    // Collection: contact_messages (PII isolated to verified admins)
+    match /contact_messages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId) &&
+        isValidContactMessage(incoming()) &&
+        incoming().status == 'New' &&
+        incoming().createdAt == request.time &&
+        !('updatedAt' in incoming());
+      allow update: if isValidId(messageId) &&
+        isValidContactMessage(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().senderName == existing().senderName &&
+        incoming().senderEmail == existing().senderEmail &&
+        incoming().inquiryType == existing().inquiryType &&
+        incoming().message == existing().message &&
+        (!('updatedAt' in incoming()) || incoming().updatedAt == request.time) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    // Collection: admins (strictly server/console managed, no client self-escalation)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerifiedUser() && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}
