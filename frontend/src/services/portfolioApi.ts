@@ -315,10 +315,21 @@ export async function adminSaveSettings(input: {
           availabilityStatus: (input.availabilityStatus ?? '').trim(),
           availabilityState: input.availabilityState,
           resumeDriveUrl: (input.resumeDriveUrl ?? '').trim(),
+          resumeFileId: parsed.fileId,
+          resumeDownloadUrl: parsed.downloadUrl,
+          resumePreviewUrl: parsed.previewUrl,
           resumeVersion: (input.resumeVersion ?? '').trim(),
         }),
       });
-      return normalizeSettings(raw);
+      // Merge locally-parsed Drive fields so a partial backend response never wipes them
+      const normalized = normalizeSettings(raw);
+      return {
+        ...normalized,
+        resumeDriveUrl: normalized.resumeDriveUrl || parsed.originalUrl,
+        resumeFileId: normalized.resumeFileId || parsed.fileId,
+        resumeDownloadUrl: normalized.resumeDownloadUrl || parsed.downloadUrl,
+        resumePreviewUrl: normalized.resumePreviewUrl || parsed.previewUrl,
+      };
     } catch {
       // Fall through to Firestore if backend isn't reachable
     }

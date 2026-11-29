@@ -380,7 +380,8 @@ export function AdminDashboard({
           currentDownloadsCount: settings?.resumeDownloadsCount ?? 0,
         });
         onSettingsUpdated(saved);
-        await onRefreshPublic();
+        // Do NOT call onRefreshPublic() here — a stale Firestore re-read would
+        // overwrite the freshly-saved settings before propagation completes.
         setBannerMessage({
           type: 'success',
           text: 'Site settings and Google Drive resume links saved live.',
