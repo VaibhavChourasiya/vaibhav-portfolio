@@ -172,8 +172,9 @@ export function AdminDashboard({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Tab 3: Inquiries Inbox state
+  const safeLocalInquiries = Array.isArray(localInquiries) ? localInquiries : [];
   const [messages, setMessages] = useState<ContactMessage[]>(
-    localInquiries.length > 0 ? localInquiries : FALLBACK_INQUIRIES
+    safeLocalInquiries.length > 0 ? safeLocalInquiries : FALLBACK_INQUIRIES
   );
   const [inboxFilter, setInboxFilter] = useState<'All' | InquiryStatus>('All');
   const [updatingMsgId, setUpdatingMsgId] = useState<string | null>(null);
@@ -222,10 +223,12 @@ export function AdminDashboard({
         adminFetchAllProjects(),
         adminFetchMessages(),
       ]);
-      if (fetchedProjects.length > 0) {
-        setAdminProjects(fetchedProjects);
+      const safeProjects = Array.isArray(fetchedProjects) ? fetchedProjects : [];
+      const safeMessages = Array.isArray(fetchedMessages) ? fetchedMessages : [];
+      if (safeProjects.length > 0) {
+        setAdminProjects(safeProjects);
       }
-      setMessages(fetchedMessages);
+      setMessages(safeMessages);
     } catch (error) {
       setBannerMessage({
         type: 'error',
@@ -418,7 +421,7 @@ export function AdminDashboard({
   function openNewProjectEditor() {
     setProjectForm({
       ...EMPTY_PROJECT_FORM,
-      displayOrder: adminProjects.length + 1,
+      displayOrder: (Array.isArray(adminProjects) ? adminProjects.length : 0) + 1,
     });
     setEditorOpen(true);
   }
@@ -985,7 +988,7 @@ export function AdminDashboard({
               <div>
                 <p className="text-xs font-mono text-slate-400">Tracked Resume Downloads</p>
                 <p className="text-4xl font-bold font-mono text-emerald-400 tabular-nums mt-1">
-                  {settings.resumeDownloadsCount.toLocaleString()}
+                  {(settings?.resumeDownloadsCount ?? 0).toLocaleString()}
                 </p>
                 <p className="text-xs text-slate-400 mt-1">
                   Atomically incremented on each resume download.
@@ -1326,7 +1329,7 @@ export function AdminDashboard({
                       <td className="py-4 px-5">
                         <p className="font-semibold text-white">{proj.title}</p>
                         <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">
-                          {proj.techStack.slice(0, 5).join(' · ')}
+                          {(Array.isArray(proj.techStack) ? proj.techStack : []).slice(0, 5).join(' · ')}
                         </p>
                       </td>
                       <td className="py-4 px-5 text-xs font-mono text-cyan-400">
@@ -1455,7 +1458,11 @@ export function AdminDashboard({
                           </a>
                         </div>
                         <p className="text-xs text-slate-400 font-mono tabular-nums">
-                          {msg.inquiryType} · {new Date(msg.createdAt).toLocaleString()}
+                          {msg.inquiryType} · {msg.createdAt ? new Date(
+                            typeof (msg.createdAt as unknown) === 'object' && msg.createdAt !== null && 'toDate' in (msg.createdAt as object)
+                              ? (msg.createdAt as unknown as { toDate(): Date }).toDate()
+                              : msg.createdAt
+                          ).toLocaleString() : '—'}
                         </p>
                       </div>
 

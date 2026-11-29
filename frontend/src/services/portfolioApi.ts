@@ -322,7 +322,7 @@ export async function adminSaveSettings(input: {
       resumeVersion: nextSettings.resumeVersion,
       resumeDownloadsCount: nextSettings.resumeDownloadsCount,
       updatedAt: serverTimestamp(),
-    });
+    }, { merge: true });
     return nextSettings;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'site_settings/general');
@@ -337,7 +337,7 @@ export async function adminFetchAllProjects(): Promise<ProjectItem[]> {
         `${API_BASE_URL}/api/admin/projects`,
         { headers }
       );
-      return data.projects;
+      return Array.isArray(data.projects) ? data.projects : [];
     } catch {
       // Fall through
     }
@@ -375,6 +375,7 @@ export async function adminFetchAllProjects(): Promise<ProjectItem[]> {
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'projects');
   }
+  return [];
 }
 
 export async function adminUpsertProject(
@@ -494,7 +495,7 @@ export async function adminFetchMessages(): Promise<ContactMessage[]> {
         `${API_BASE_URL}/api/admin/messages`,
         { headers }
       );
-      return data.messages;
+      return Array.isArray(data.messages) ? data.messages : [];
     } catch {
       // Fall through
     }
@@ -520,6 +521,7 @@ export async function adminFetchMessages(): Promise<ContactMessage[]> {
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'contact_messages');
   }
+  return [];
 }
 
 export async function adminUpdateMessageStatus(
