@@ -164,10 +164,10 @@ export function Hero({
 
           <div className="space-y-1">
             <p className="text-2xl sm:text-3xl font-bold text-emerald-400 font-mono tabular-nums">
-              {settings.resumeDownloadsCount.toLocaleString()}
+              {(settings?.resumeDownloadsCount ?? 0).toLocaleString()}
             </p>
             <p className="text-sm font-medium text-slate-200">Resume Downloads</p>
-            <p className="text-xs text-slate-400">Tracked live · {settings.resumeVersion}</p>
+            <p className="text-xs text-slate-400">Tracked live · {settings?.resumeVersion ?? ''}</p>
           </div>
         </div>
       </div>

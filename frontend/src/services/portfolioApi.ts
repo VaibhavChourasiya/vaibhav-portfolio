@@ -41,6 +41,39 @@ function serializeTs(value: unknown): string {
   return new Date().toISOString();
 }
 
+function normalizeSettings(raw: Record<string, unknown> | null | undefined): SiteSettings {
+  return {
+    availabilityStatus:
+      typeof raw?.availabilityStatus === 'string'
+        ? raw.availabilityStatus
+        : FALLBACK_SITE_SETTINGS.availabilityStatus,
+    availabilityState:
+      raw?.availabilityState === 'available' ||
+      raw?.availabilityState === 'selective' ||
+      raw?.availabilityState === 'unavailable'
+        ? raw.availabilityState
+        : FALLBACK_SITE_SETTINGS.availabilityState,
+    resumeDriveUrl:
+      typeof raw?.resumeDriveUrl === 'string' ? raw.resumeDriveUrl : '',
+    resumeFileId:
+      typeof raw?.resumeFileId === 'string' ? raw.resumeFileId : '',
+    resumeDownloadUrl:
+      typeof raw?.resumeDownloadUrl === 'string' ? raw.resumeDownloadUrl : '',
+    resumePreviewUrl:
+      typeof raw?.resumePreviewUrl === 'string' ? raw.resumePreviewUrl : '',
+    resumeVersion:
+      typeof raw?.resumeVersion === 'string'
+        ? raw.resumeVersion
+        : FALLBACK_SITE_SETTINGS.resumeVersion,
+    resumeDownloadsCount:
+      typeof raw?.resumeDownloadsCount === 'number' && isFinite(raw.resumeDownloadsCount)
+        ? raw.resumeDownloadsCount
+        : FALLBACK_SITE_SETTINGS.resumeDownloadsCount,
+    updatedAt:
+      raw?.updatedAt != null ? serializeTs(raw.updatedAt) : FALLBACK_SITE_SETTINGS.updatedAt,
+  };
+}
+
 async function getBearerHeaders(): Promise<Record<string, string>> {
   const user = auth?.currentUser;
   if (!user) {
@@ -87,7 +120,7 @@ export async function fetchPortfolioData(): Promise<PortfolioPayload> {
         projects: ProjectItem[];
       }>(`${API_BASE_URL}/api/portfolio`);
       return {
-        settings: data.settings ?? FALLBACK_SITE_SETTINGS,
+        settings: normalizeSettings(data.settings as Record<string, unknown> | null ?? null),
         projects: data.projects?.length ? data.projects : FALLBACK_PROJECTS,
         source: 'backend',
       };
@@ -103,13 +136,9 @@ export async function fetchPortfolioData(): Promise<PortfolioPayload> {
         getDocs(query(collection(db, 'projects'), where('isPublished', '==', true))),
       ]);
 
-      const settings: SiteSettings = settingsSnap.exists()
-        ? {
-            ...FALLBACK_SITE_SETTINGS,
-            ...(settingsSnap.data() as Partial<SiteSettings>),
-            updatedAt: serializeTs(settingsSnap.data().updatedAt),
-          }
-        : FALLBACK_SITE_SETTINGS;
+      const settings: SiteSettings = normalizeSettings(
+        settingsSnap.exists() ? (settingsSnap.data() as Record<string, unknown>) : null
+      );
 
       const firestoreProjects: ProjectItem[] = projectsSnap.docs
         .map((docSnap) => {
@@ -171,8 +200,8 @@ export async function trackResumeDownload(
         method: 'POST',
       });
       return {
-        resumeDownloadUrl: res.resumeDownloadUrl || currentSettings.resumeDownloadUrl,
-        resumeDownloadsCount: res.resumeDownloadsCount,
+        resumeDownloadUrl: res.resumeDownloadUrl || currentSettings.resumeDownloadUrl || '',
+        resumeDownloadsCount: typeof res.resumeDownloadsCount === 'number' ? res.resumeDownloadsCount : (currentSettings.resumeDownloadsCount ?? 0) + 1,
       };
     } catch {
       // Fall through to Firestore / local fallback
@@ -201,8 +230,8 @@ export async function trackResumeDownload(
   }
 
   return {
-    resumeDownloadUrl: currentSettings.resumeDownloadUrl,
-    resumeDownloadsCount: currentSettings.resumeDownloadsCount + 1,
+    resumeDownloadUrl: currentSettings.resumeDownloadUrl || '',
+    resumeDownloadsCount: (currentSettings.resumeDownloadsCount ?? 0) + 1,
   };
 }
 
@@ -279,7 +308,7 @@ export async function adminSaveSettings(input: {
   if (API_BASE_URL) {
     try {
       const headers = await getBearerHeaders();
-      return await fetchJsonWithTimeout<SiteSettings>(`${API_BASE_URL}/api/admin/settings`, {
+      const raw = await fetchJsonWithTimeout<Record<string, unknown>>(`${API_BASE_URL}/api/admin/settings`, {
         method: 'PUT',
         headers,
         body: JSON.stringify({
@@ -289,6 +318,7 @@ export async function adminSaveSettings(input: {
           resumeVersion: (input.resumeVersion ?? '').trim(),
         }),
       });
+      return normalizeSettings(raw);
     } catch {
       // Fall through to Firestore if backend isn't reachable
     }
@@ -298,7 +328,7 @@ export async function adminSaveSettings(input: {
     throw new Error('Firestore is not initialized.');
   }
 
-  const nextSettings: SiteSettings = {
+  const nextSettings: SiteSettings = normalizeSettings({
     availabilityStatus: (input.availabilityStatus ?? '').trim().slice(0, 120),
     availabilityState: input.availabilityState,
     resumeDriveUrl: parsed.originalUrl,
@@ -306,9 +336,9 @@ export async function adminSaveSettings(input: {
     resumeDownloadUrl: parsed.downloadUrl,
     resumePreviewUrl: parsed.previewUrl,
     resumeVersion: (input.resumeVersion ?? '').trim().slice(0, 40),
-    resumeDownloadsCount: Math.max(0, Math.floor(input.currentDownloadsCount)),
+    resumeDownloadsCount: Math.max(0, Math.floor(Number(input.currentDownloadsCount ?? 0))),
     updatedAt: new Date().toISOString(),
-  };
+  });
 
   try {
     const ref = doc(db, 'site_settings', 'general');

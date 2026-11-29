@@ -53,7 +53,7 @@ export function ResumePreviewModal({
               Vaibhav Chourasiya — Curriculum Vitae
             </h2>
             <p className="text-xs text-slate-400 font-mono tabular-nums mt-0.5">
-              Version {settings.resumeVersion} · {settings.resumeDownloadsCount} downloads
+            Version {settings?.resumeVersion ?? ''} · {(settings?.resumeDownloadsCount ?? 0).toLocaleString()} downloads
             </p>
           </div>
 
@@ -149,7 +149,7 @@ export function ResumePreviewModal({
                       </div>
                       <p className="text-xs text-slate-300 leading-relaxed">{proj.tagline}</p>
                       <p className="text-xs text-slate-400">
-                        Stack: {proj.techStack.join(' · ')}
+                        Stack: {(Array.isArray(proj.techStack) ? proj.techStack : []).join(' · ')}
                       </p>
                     </div>
                   ))}
