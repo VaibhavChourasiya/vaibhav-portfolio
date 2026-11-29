@@ -272,7 +272,7 @@ export async function adminSaveSettings(input: {
     previewUrl: '',
   };
 
-  if (input.resumeDriveUrl.trim()) {
+  if ((input.resumeDriveUrl ?? '').trim()) {
     parsed = parseGoogleDriveUrl(input.resumeDriveUrl);
   }
 
@@ -283,10 +283,10 @@ export async function adminSaveSettings(input: {
         method: 'PUT',
         headers,
         body: JSON.stringify({
-          availabilityStatus: input.availabilityStatus.trim(),
+          availabilityStatus: (input.availabilityStatus ?? '').trim(),
           availabilityState: input.availabilityState,
-          resumeDriveUrl: input.resumeDriveUrl.trim(),
-          resumeVersion: input.resumeVersion.trim(),
+          resumeDriveUrl: (input.resumeDriveUrl ?? '').trim(),
+          resumeVersion: (input.resumeVersion ?? '').trim(),
         }),
       });
     } catch {
@@ -299,13 +299,13 @@ export async function adminSaveSettings(input: {
   }
 
   const nextSettings: SiteSettings = {
-    availabilityStatus: input.availabilityStatus.trim().slice(0, 120),
+    availabilityStatus: (input.availabilityStatus ?? '').trim().slice(0, 120),
     availabilityState: input.availabilityState,
     resumeDriveUrl: parsed.originalUrl,
     resumeFileId: parsed.fileId,
     resumeDownloadUrl: parsed.downloadUrl,
     resumePreviewUrl: parsed.previewUrl,
-    resumeVersion: input.resumeVersion.trim().slice(0, 40),
+    resumeVersion: (input.resumeVersion ?? '').trim().slice(0, 40),
     resumeDownloadsCount: Math.max(0, Math.floor(input.currentDownloadsCount)),
     updatedAt: new Date().toISOString(),
   };
@@ -382,7 +382,7 @@ export async function adminUpsertProject(
   project: Omit<ProjectItem, 'id' | 'createdAt' | 'updatedAt'>,
   existingId?: string
 ): Promise<ProjectItem> {
-  const cleanSlug = (project.slug || project.title)
+  const cleanSlug = ((project.slug || project.title) ?? '')
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
@@ -390,20 +390,20 @@ export async function adminUpsertProject(
     .slice(0, 120);
 
   const sanitized = {
-    title: project.title.trim().slice(0, 120),
+    title: (project.title ?? '').trim().slice(0, 120),
     slug: cleanSlug || `project-${Date.now()}`,
-    category: project.category.trim().slice(0, 60),
-    tagline: project.tagline.trim().slice(0, 240),
-    summary: project.summary.trim().slice(0, 1200),
-    role: project.role.trim().slice(0, 100),
-    timeline: project.timeline.trim().slice(0, 60),
-    techStack: project.techStack.map((t) => t.trim()).filter(Boolean).slice(0, 20),
-    highlights: project.highlights.map((h) => h.trim()).filter(Boolean).slice(0, 15),
-    architectureNotes: project.architectureNotes.trim().slice(0, 2000),
-    impactMetrics: project.impactMetrics.map((m) => m.trim()).filter(Boolean).slice(0, 8),
-    imageUrl: project.imageUrl.trim().slice(0, 500),
-    liveUrl: (project.liveUrl || '').trim().slice(0, 500),
-    repoUrl: (project.repoUrl || '').trim().slice(0, 500),
+    category: (project.category ?? '').trim().slice(0, 60),
+    tagline: (project.tagline ?? '').trim().slice(0, 240),
+    summary: (project.summary ?? '').trim().slice(0, 1200),
+    role: (project.role ?? '').trim().slice(0, 100),
+    timeline: (project.timeline ?? '').trim().slice(0, 60),
+    techStack: (Array.isArray(project.techStack) ? project.techStack : []).map((t) => (t ?? '').trim()).filter(Boolean).slice(0, 20),
+    highlights: (Array.isArray(project.highlights) ? project.highlights : []).map((h) => (h ?? '').trim()).filter(Boolean).slice(0, 15),
+    architectureNotes: (project.architectureNotes ?? '').trim().slice(0, 2000),
+    impactMetrics: (Array.isArray(project.impactMetrics) ? project.impactMetrics : []).map((m) => (m ?? '').trim()).filter(Boolean).slice(0, 8),
+    imageUrl: (project.imageUrl ?? '').trim().slice(0, 500),
+    liveUrl: (project.liveUrl ?? '').trim().slice(0, 500),
+    repoUrl: (project.repoUrl ?? '').trim().slice(0, 500),
     displayOrder: Math.max(0, Math.min(1000, Math.floor(Number(project.displayOrder) || 1))),
     featured: Boolean(project.featured),
     isPublished: Boolean(project.isPublished),

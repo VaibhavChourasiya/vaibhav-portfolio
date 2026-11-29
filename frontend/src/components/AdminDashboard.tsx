@@ -104,23 +104,23 @@ const EMPTY_PROJECT_FORM: ProjectFormState = {
 function projectToForm(project: ProjectItem): ProjectFormState {
   return {
     id: project.id,
-    title: project.title,
-    slug: project.slug,
-    category: project.category,
-    role: project.role,
-    timeline: project.timeline,
-    displayOrder: project.displayOrder,
-    tagline: project.tagline,
-    summary: project.summary,
-    techStackText: project.techStack.join(', '),
-    highlightsText: project.highlights.join('\n'),
-    impactMetricsText: project.impactMetrics.join('\n'),
-    architectureNotes: project.architectureNotes,
-    imageUrl: project.imageUrl,
-    liveUrl: project.liveUrl || '',
-    repoUrl: project.repoUrl || '',
-    featured: project.featured,
-    isPublished: project.isPublished,
+    title: project.title ?? '',
+    slug: project.slug ?? '',
+    category: project.category ?? '',
+    role: project.role ?? '',
+    timeline: project.timeline ?? '',
+    displayOrder: project.displayOrder ?? 1,
+    tagline: project.tagline ?? '',
+    summary: project.summary ?? '',
+    techStackText: (Array.isArray(project.techStack) ? project.techStack : []).join(', '),
+    highlightsText: (Array.isArray(project.highlights) ? project.highlights : []).join('\n'),
+    impactMetricsText: (Array.isArray(project.impactMetrics) ? project.impactMetrics : []).join('\n'),
+    architectureNotes: project.architectureNotes ?? '',
+    imageUrl: project.imageUrl ?? '',
+    liveUrl: project.liveUrl ?? '',
+    repoUrl: project.repoUrl ?? '',
+    featured: project.featured ?? false,
+    isPublished: project.isPublished ?? true,
   };
 }
 
@@ -154,13 +154,13 @@ export function AdminDashboard({
   const [loadingAdminData, setLoadingAdminData] = useState(false);
 
   // Tab 1: Resume & Site Config state
-  const [driveUrlInput, setDriveUrlInput] = useState(settings.resumeDriveUrl);
-  const [resumeVersionInput, setResumeVersionInput] = useState(settings.resumeVersion);
+  const [driveUrlInput, setDriveUrlInput] = useState(settings?.resumeDriveUrl ?? '');
+  const [resumeVersionInput, setResumeVersionInput] = useState(settings?.resumeVersion ?? '');
   const [availabilityStatusInput, setAvailabilityStatusInput] = useState(
-    settings.availabilityStatus
+    settings?.availabilityStatus ?? ''
   );
   const [availabilityStateInput, setAvailabilityStateInput] = useState<AvailabilityState>(
-    settings.availabilityState
+    settings?.availabilityState ?? 'available'
   );
   const [savingConfig, setSavingConfig] = useState(false);
 
@@ -180,10 +180,10 @@ export function AdminDashboard({
   const [updatingMsgId, setUpdatingMsgId] = useState<string | null>(null);
 
   useEffect(() => {
-    setDriveUrlInput(settings.resumeDriveUrl);
-    setResumeVersionInput(settings.resumeVersion);
-    setAvailabilityStatusInput(settings.availabilityStatus);
-    setAvailabilityStateInput(settings.availabilityState);
+    setDriveUrlInput(settings?.resumeDriveUrl ?? '');
+    setResumeVersionInput(settings?.resumeVersion ?? '');
+    setAvailabilityStatusInput(settings?.availabilityStatus ?? '');
+    setAvailabilityStateInput(settings?.availabilityState ?? 'available');
   }, [settings]);
 
   useEffect(() => {
@@ -356,14 +356,14 @@ export function AdminDashboard({
       if (previewMode) {
         const parsed = liveDrivePreview.parsed;
         const next: SiteSettings = {
-          availabilityStatus: availabilityStatusInput.trim(),
-          availabilityState: availabilityStateInput,
+          availabilityStatus: (availabilityStatusInput ?? '').trim(),
+          availabilityState: availabilityStateInput ?? 'available',
           resumeDriveUrl: parsed?.originalUrl || '',
           resumeFileId: parsed?.fileId || '',
           resumeDownloadUrl: parsed?.downloadUrl || '',
           resumePreviewUrl: parsed?.previewUrl || '',
-          resumeVersion: resumeVersionInput.trim(),
-          resumeDownloadsCount: settings.resumeDownloadsCount,
+          resumeVersion: (resumeVersionInput ?? '').trim(),
+          resumeDownloadsCount: settings?.resumeDownloadsCount ?? 0,
           updatedAt: new Date().toISOString(),
         };
         onSettingsUpdated(next);
@@ -373,11 +373,11 @@ export function AdminDashboard({
         });
       } else {
         const saved = await adminSaveSettings({
-          availabilityStatus: availabilityStatusInput,
-          availabilityState: availabilityStateInput,
-          resumeDriveUrl: driveUrlInput,
-          resumeVersion: resumeVersionInput,
-          currentDownloadsCount: settings.resumeDownloadsCount,
+          availabilityStatus: availabilityStatusInput ?? '',
+          availabilityState: availabilityStateInput ?? 'available',
+          resumeDriveUrl: driveUrlInput ?? '',
+          resumeVersion: resumeVersionInput ?? '',
+          currentDownloadsCount: settings?.resumeDownloadsCount ?? 0,
         });
         onSettingsUpdated(saved);
         await onRefreshPublic();
@@ -437,36 +437,36 @@ export function AdminDashboard({
     setSavingProject(true);
 
     const payload: Omit<ProjectItem, 'id' | 'createdAt' | 'updatedAt'> = {
-      title: projectForm.title.trim(),
+      title: (projectForm.title ?? '').trim(),
       slug:
-        projectForm.slug.trim() ||
-        projectForm.title
+        (projectForm.slug ?? '').trim() ||
+        (projectForm.title ?? '')
           .toLowerCase()
           .trim()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-+|-+$/g, ''),
-      category: projectForm.category.trim(),
-      role: projectForm.role.trim(),
-      timeline: projectForm.timeline.trim(),
+      category: (projectForm.category ?? '').trim(),
+      role: (projectForm.role ?? '').trim(),
+      timeline: (projectForm.timeline ?? '').trim(),
       displayOrder: Number(projectForm.displayOrder) || 1,
-      tagline: projectForm.tagline.trim(),
-      summary: projectForm.summary.trim(),
-      techStack: projectForm.techStackText
+      tagline: (projectForm.tagline ?? '').trim(),
+      summary: (projectForm.summary ?? '').trim(),
+      techStack: (projectForm.techStackText ?? '')
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
-      highlights: projectForm.highlightsText
+      highlights: (projectForm.highlightsText ?? '')
         .split('\n')
         .map((s) => s.trim())
         .filter(Boolean),
-      impactMetrics: projectForm.impactMetricsText
+      impactMetrics: (projectForm.impactMetricsText ?? '')
         .split('\n')
         .map((s) => s.trim())
         .filter(Boolean),
-      architectureNotes: projectForm.architectureNotes.trim(),
-      imageUrl: projectForm.imageUrl.trim(),
-      liveUrl: projectForm.liveUrl.trim(),
-      repoUrl: projectForm.repoUrl.trim(),
+      architectureNotes: (projectForm.architectureNotes ?? '').trim(),
+      imageUrl: (projectForm.imageUrl ?? '').trim(),
+      liveUrl: (projectForm.liveUrl ?? '').trim(),
+      repoUrl: (projectForm.repoUrl ?? '').trim(),
       featured: projectForm.featured,
       isPublished: projectForm.isPublished,
     };
