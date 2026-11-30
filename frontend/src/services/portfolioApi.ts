@@ -113,14 +113,35 @@ export function isBackendApiConfigured(): boolean {
  *  3. Graceful Fallback Mode (`fallbackData.ts`) when offline or collections are not yet seeded.
  */
 export async function fetchPortfolioData(): Promise<PortfolioPayload> {
+  // Helper: try reading settings from Firestore Client SDK
+  async function fetchFirestoreSettings(): Promise<SiteSettings | null> {
+    if (!db) return null;
+    try {
+      const snap = await getDoc(doc(db, 'site_settings', 'general'));
+      if (!snap.exists()) return null;
+      return normalizeSettings(snap.data() as Record<string, unknown>);
+    } catch {
+      return null;
+    }
+  }
+
   if (API_BASE_URL) {
     try {
       const data = await fetchJsonWithTimeout<{
-        settings: SiteSettings | null;
+        settings: Record<string, unknown> | null;
         projects: ProjectItem[];
       }>(`${API_BASE_URL}/api/portfolio`);
+      const backendSettings = normalizeSettings(data.settings ?? null);
+      // If backend returned empty resumeDriveUrl, prefer Firestore Client SDK value
+      let finalSettings = backendSettings;
+      if (!backendSettings.resumeDriveUrl) {
+        const fsSettings = await fetchFirestoreSettings();
+        if (fsSettings?.resumeDriveUrl) {
+          finalSettings = fsSettings;
+        }
+      }
       return {
-        settings: normalizeSettings(data.settings as Record<string, unknown> | null ?? null),
+        settings: finalSettings,
         projects: data.projects?.length ? data.projects : FALLBACK_PROJECTS,
         source: 'backend',
       };
@@ -323,13 +344,32 @@ export async function adminSaveSettings(input: {
       });
       // Merge locally-parsed Drive fields so a partial backend response never wipes them
       const normalized = normalizeSettings(raw);
-      return {
+      const result: SiteSettings = {
         ...normalized,
         resumeDriveUrl: normalized.resumeDriveUrl || parsed.originalUrl,
         resumeFileId: normalized.resumeFileId || parsed.fileId,
         resumeDownloadUrl: normalized.resumeDownloadUrl || parsed.downloadUrl,
         resumePreviewUrl: normalized.resumePreviewUrl || parsed.previewUrl,
       };
+      // Always mirror to client Firestore so incognito/public reads stay in sync
+      if (db) {
+        try {
+          await setDoc(doc(db, 'site_settings', 'general'), {
+            availabilityStatus: result.availabilityStatus,
+            availabilityState: result.availabilityState,
+            resumeDriveUrl: result.resumeDriveUrl,
+            resumeFileId: result.resumeFileId,
+            resumeDownloadUrl: result.resumeDownloadUrl,
+            resumePreviewUrl: result.resumePreviewUrl,
+            resumeVersion: result.resumeVersion,
+            resumeDownloadsCount: result.resumeDownloadsCount,
+            updatedAt: serverTimestamp(),
+          }, { merge: true });
+        } catch {
+          // Mirror failure is non-fatal; backend already saved
+        }
+      }
+      return result;
     } catch {
       // Fall through to Firestore if backend isn't reachable
     }

@@ -124,9 +124,9 @@ export function ProjectsSection({ projects, onSelectProject }: ProjectsSectionPr
                       <p className="text-sm text-slate-300 leading-relaxed">{project.tagline}</p>
 
                       {/* Clean Key Deliverables */}
-                      {project.impactMetrics.length > 0 && (
+                      {(Array.isArray(project.impactMetrics) ? project.impactMetrics : []).length > 0 && (
                         <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-emerald-300/90 font-medium">
-                          {project.impactMetrics.slice(0, 3).map((metric, idx) => (
+                          {(Array.isArray(project.impactMetrics) ? project.impactMetrics : []).slice(0, 3).map((metric, idx) => (
                             <span key={metric} className="inline-flex items-center gap-3">
                               {idx > 0 && (
                                 <span className="text-slate-600" aria-hidden="true">
@@ -143,7 +143,7 @@ export function ProjectsSection({ projects, onSelectProject }: ProjectsSectionPr
                     <div className="space-y-4 pt-4 border-t border-slate-800/80">
                       {/* Unboxed Tech Stack Line */}
                       <p className="text-xs text-slate-400 font-mono leading-relaxed">
-                        {project.techStack.join(' · ')}
+                        {(Array.isArray(project.techStack) ? project.techStack : []).join(' · ')}
                       </p>
 
                       <div className="flex items-center justify-between gap-4">

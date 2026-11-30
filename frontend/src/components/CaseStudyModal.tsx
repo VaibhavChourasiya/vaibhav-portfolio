@@ -82,9 +82,9 @@ export function CaseStudyModal({ project, onClose }: CaseStudyModalProps) {
           </div>
 
           {/* Impact Metrics Strip */}
-          {project.impactMetrics.length > 0 && (
+          {(Array.isArray(project.impactMetrics) ? project.impactMetrics : []).length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pb-6 border-b border-slate-800">
-              {project.impactMetrics.map((metric) => (
+              {(Array.isArray(project.impactMetrics) ? project.impactMetrics : []).map((metric) => (
                 <div key={metric} className="space-y-1">
                   <p className="text-xs font-mono text-emerald-400">Outcome</p>
                   <p className="text-sm font-semibold text-white">{metric}</p>
@@ -100,11 +100,11 @@ export function CaseStudyModal({ project, onClose }: CaseStudyModalProps) {
           </div>
 
           {/* Key Engineering Deliverables */}
-          {project.highlights.length > 0 && (
+          {(Array.isArray(project.highlights) ? project.highlights : []).length > 0 && (
             <div className="space-y-3 pt-4 border-t border-slate-800/80">
               <h3 className="text-sm font-semibold text-white">Key Engineering Deliverables</h3>
               <ul className="space-y-2.5">
-                {project.highlights.map((item) => (
+                {(Array.isArray(project.highlights) ? project.highlights : []).map((item) => (
                   <li key={item} className="flex items-start gap-3 text-sm text-slate-300 leading-relaxed">
                     <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{item}</span>
@@ -126,7 +126,7 @@ export function CaseStudyModal({ project, onClose }: CaseStudyModalProps) {
           <div className="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <p className="text-xs font-mono text-slate-400">Technology Stack</p>
-              <p className="text-sm text-slate-200 font-mono">{project.techStack.join(' · ')}</p>
+              <p className="text-sm text-slate-200 font-mono">{(Array.isArray(project.techStack) ? project.techStack : []).join(' · ')}</p>
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
